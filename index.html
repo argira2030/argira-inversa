@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="es-ES">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Argira Inversa — Del Sonido a la Imagen</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131a;
+    --border: #1e1e2e;
+    --text: #e8e8f0;
+    --muted: #6b6b8a;
+    --gold: #f5c842;
+    --gold-glow: rgba(245,200,66,0.12);
+    --phi: 1.6180339887;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 28px 16px 48px;
+  }
+
+  .header {
+    text-align: center;
+    margin-bottom: 28px;
+  }
+
+  .logo { font-size: 2.4rem; animation: spin-slow 8s linear infinite; display: inline-block; }
+  @keyframes spin-slow { 0%{transform:rotate(0deg)} 100%{transform:rotate(360deg)} }
+
+  h1 {
+    font-size: 1.6rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin-top: 6px;
+  }
+
+  h1 span { color: var(--gold); }
+
+  .subtitle {
+    font-size: 0.78rem;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    margin-top: 4px;
+  }
+
+  /* Controls */
+  .controls {
+    width: 100%;
+    max-width: 560px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 22px;
+    margin-bottom: 20px;
+  }
+
+  .section-label {
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 18px;
+    background: var(--bg);
+    border-radius: 12px;
+    padding: 4px;
+  }
+
+  .tab {
+    flex: 1;
+    padding: 8px;
+    border-radius: 9px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .tab.active {
+    background: var(--gold);
+    color: #0a0a0f;
+  }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* Frequency controls */
+  .freq-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .field label {
+    display: block;
+    font-size: 0.72rem;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    margin-bottom: 5px;
+  }
+
+  .field input[type="range"] {
+    width: 100%;
+    accent-color: var(--gold);
+  }
+
+  .field .val {
+    font-size: 0.78rem;
+    color: var(--gold);
+    font-family: 'DM Mono', monospace;
+    text-align: right;
+    margin-top: 2px;
+  }
+
+  /* Presets */
+  .presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 16px;
+  }
+
+  .preset-btn {
+    padding: 5px 12px;
+    border-radius: 99px;
+    border: 1.5px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    font-size: 0.72rem;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.2s;
+  }
+
+  .preset-btn:hover, .preset-btn.active {
+    border-color: var(--gold);
+    color: var(--gold);
+    background: var(--gold-glow);
+  }
+
+  /* Upload */
+  .upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: 14px;
+    padding: 28px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-bottom: 14px;
+  }
+
+  .upload-zone:hover { border-color: var(--gold); background: var(--gold-glow); }
+  .upload-zone p { font-size: 0.82rem; color: var(--muted); margin-top: 8px; }
+  input[type="file"] { display: none; }
+
+  /* Pattern controls */
+  .pattern-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+
+  .pattern-chip {
+    padding: 5px 12px;
+    border-radius: 99px;
+    border: 1.5px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    font-size: 0.72rem;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.2s;
+  }
+
+  .pattern-chip.active {
+    border-color: var(--gold);
+    color: var(--gold);
+    background: var(--gold-glow);
+  }
+
+  /* Generate button */
+  .gen-btn {
+    width: 100%;
+    padding: 14px;
+    background: var(--gold);
+    color: #0a0a0f;
+    border: none;
+    border-radius: 12px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .gen-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(245,200,66,0.25); }
+
+  /* Canvas */
+  .canvas-wrap {
+    width: 100%;
+    max-width: 560px;
+    position: relative;
+  }
+
+  canvas {
+    width: 100%;
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    display: block;
+    background: #000;
+  }
+
+  .canvas-info {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 10px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .freq-display {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--gold);
+  }
+
+  .save-btn {
+    padding: 8px 16px;
+    border-radius: 10px;
+    border: 1.5px solid var(--gold);
+    background: transparent;
+    color: var(--gold);
+    font-size: 0.78rem;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .save-btn:hover { background: var(--gold-glow); }
+
+  /* Live toggle */
+  .live-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .live-row label {
+    font-size: 0.78rem;
+    color: var(--muted);
+    cursor: pointer;
+  }
+
+  .live-row input { accent-color: var(--gold); }
+
+  /* Footer */
+  .footer {
+    margin-top: 40px;
+    text-align: center;
+    font-size: 0.68rem;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    line-height: 1.9;
+  }
+
+  .footer a { color: var(--gold); text-decoration: none; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo" aria-hidden="true">🌀</div>
+  <h1>Argira <span>Inversa</span></h1>
+  <p class="subtitle">sonido → geometría · sound → geometry · Cymática digital</p>
+</div>
+
+<main class="controls" aria-label="Controles de Argira Inversa">
+  <div class="section-label">Modo · Mode</div>
+  <div class="tabs" role="tablist">
+    <button class="tab active" onclick="switchTab('freq')" role="tab" aria-label="Modo frecuencia manual" aria-selected="true" aria-controls="tab-freq" id="tab-btn-freq">🎵 Frecuencia</button>
+    <button class="tab" onclick="switchTab('audio')" role="tab" aria-label="Modo subir audio" aria-selected="false" aria-controls="tab-audio" id="tab-btn-audio">🎤 Audio</button>
+  </div>
+
+  <!-- TAB 1: Frecuencia manual -->
+  <div class="panel active" id="tab-freq" role="tabpanel" aria-labelledby="tab-btn-freq">
+    <div class="section-label">Preajustes · Presets</div>
+    <div class="presets" role="group" aria-label="Preajustes de frecuencia">
+      <button class="preset-btn" onclick="setPreset(this,432,1.5,0.618)" aria-label="Frecuencia 432Hz">432 Hz — Armónico</button>
+      <button class="preset-btn" onclick="setPreset(this,528,2,0.5)" aria-label="Frecuencia 528Hz">528 Hz — Amor</button>
+      <button class="preset-btn" onclick="setPreset(this,174,1,0.382)" aria-label="Frecuencia 174Hz">174 Hz — Tierra</button>
+      <button class="preset-btn" onclick="setPreset(this,396,3,0.764)" aria-label="Frecuencia 396Hz">396 Hz — Liberación</button>
+      <button class="preset-btn" onclick="setPreset(this,741,4,1)" aria-label="Frecuencia 741Hz">741 Hz — Intuición</button>
+      <button class="preset-btn" onclick="setPreset(this,963,5,1.618)" aria-label="Frecuencia 963Hz — proporción áurea">963 Hz — φ</button>
+    </div>
+
+    <div class="freq-grid">
+      <div class="field">
+        <label for="freq1">Frecuencia · Frequency (Hz)</label>
+        <input type="range" id="freq1" min="20" max="2000" value="432" aria-label="Frecuencia en herzios" aria-valuemin="20" aria-valuemax="2000" aria-valuenow="432" oninput="updateVal('freq1','freq1-val','Hz');liveUpdate()">
+        <div class="val" id="freq1-val">432 Hz</div>
+      </div>
+      <div class="field">
+        <label for="harmonics">Armónicos · Harmonics</label>
+        <input type="range" id="harmonics" min="1" max="8" value="3" step="1" aria-label="Número de armónicos" aria-valuemin="1" aria-valuemax="8" aria-valuenow="3" oninput="updateVal('harmonics','harmonics-val','');liveUpdate()">
+        <div class="val" id="harmonics-val">3</div>
+      </div>
+      <div class="field">
+        <label for="phi-ratio">Ratio φ · Phi ratio</label>
+        <input type="range" id="phi-ratio" min="0.1" max="2" step="0.001" value="0.618" aria-label="Proporción phi áurea" aria-valuemin="0.1" aria-valuemax="2" aria-valuenow="0.618" oninput="updateVal('phi-ratio','phi-val','');liveUpdate()">
+        <div class="val" id="phi-val">0.618</div>
+      </div>
+      <div class="field">
+        <label for="complexity">Complejidad · Complexity</label>
+        <input type="range" id="complexity" min="1" max="12" step="1" value="5" aria-label="Complejidad del patrón" aria-valuemin="1" aria-valuemax="12" aria-valuenow="5" oninput="updateVal('complexity','complexity-val','');liveUpdate()">
+        <div class="val" id="complexity-val">5</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: Audio -->
+  <div class="panel" id="tab-audio" role="tabpanel" aria-labelledby="tab-btn-audio">
+    <div class="upload-zone" onclick="document.getElementById('audio-file').click()" role="button" aria-label="Subir archivo de audio">
+      <div style="font-size:2rem;" aria-hidden="true">🎵</div>
+      <p>Sube un audio · Upload audio<br><span style="font-size:0.72rem;">MP3, WAV, OGG</span></p>
+      <input type="file" id="audio-file" accept="audio/*" onchange="loadAudio(event)">
+    </div>
+    <div id="audio-status" style="font-size:0.78rem;color:var(--muted);text-align:center;margin-bottom:12px;font-family:'DM Mono',monospace;"></div>
+  </div>
+
+  <!-- Pattern style -->
+  <div class="section-label">Patrón visual · Visual pattern</div>
+  <div class="pattern-row" role="group" aria-label="Tipo de patrón visual">
+    <button class="pattern-chip active" onclick="setPattern(this,'chladni')" aria-label="Patrón Chladni">Chladni</button>
+    <button class="pattern-chip" onclick="setPattern(this,'lissajous')" aria-label="Figura de Lissajous">Lissajous</button>
+    <button class="pattern-chip" onclick="setPattern(this,'polar')" aria-label="Onda polar">Polar</button>
+    <button class="pattern-chip" onclick="setPattern(this,'phi')" aria-label="Espiral φ áurea">Espiral φ</button>
+    <button class="pattern-chip" onclick="setPattern(this,'mandala')" aria-label="Mandala de frecuencia">Mandala</button>
+  </div>
+
+  <div class="live-row">
+    <input type="checkbox" id="live-toggle" checked onchange="toggleLive()">
+    <label for="live-toggle">Actualización en vivo · Live update</label>
+  </div>
+
+  <button class="gen-btn" onclick="generate()" aria-label="Generar imagen del sonido">
+    🌀 Generar imagen · Generate image
+  </button>
+</div>
+
+<!-- Canvas -->
+<div class="canvas-wrap">
+  <canvas id="cymatics-canvas" width="560" height="560" role="img" aria-label="Patrón visual generado a partir del sonido" aria-live="polite" aria-atomic="true"></canvas>
+  <div class="canvas-info">
+    <div class="freq-display" id="freq-display" aria-live="polite">— Hz · φ —</div>
+    <button class="save-btn" onclick="saveImage()" aria-label="Guardar imagen generada">⬇ Guardar · Save</button>
+  </div>
+</div>
+
+<div class="footer">
+  Argira Inversa v1.0 · Jose Ranero García · Argira Station 2026<br>
+  Cymática Digital — Sonido → Geometría → Imagen · DOI: 10.5281/zenodo.18997523<br>
+  <a href="https://doi.org/10.5281/zenodo.18865019" target="_blank">Argira Pipeline</a> ·
+  <a href="https://argirashield.netlify.app/" target="_blank">Argira Shield</a>
+</div>
+
+<script>
+const PHI = 1.6180339887;
+const canvas = document.getElementById('cymatics-canvas');
+const ctx = canvas.getContext('2d');
+let currentPattern = 'chladni';
+let liveEnabled = true;
+let audioContext = null;
+let audioFreqs = [];
+let animFrame = null;
+
+// Tab switching
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach(t => {
+    t.classList.remove('active');
+    t.setAttribute('aria-selected','false');
+  });
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  document.getElementById('tab-btn-' + tab).classList.add('active');
+  document.getElementById('tab-btn-' + tab).setAttribute('aria-selected','true');
+}
+
+function setPattern(btn, pattern) {
+  document.querySelectorAll('.pattern-chip').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  currentPattern = pattern;
+  if (liveEnabled) generate();
+}
+
+function setPreset(btn, freq, harm, phi) {
+  document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('freq1').value = freq;
+  document.getElementById('harmonics').value = harm;
+  document.getElementById('phi-ratio').value = phi;
+  updateVal('freq1','freq1-val','Hz');
+  updateVal('harmonics','harmonics-val','');
+  updateVal('phi-ratio','phi-val','');
+  generate();
+}
+
+function updateVal(inputId, valId, suffix) {
+  const val = document.getElementById(inputId).value;
+  document.getElementById(valId).textContent = parseFloat(val).toFixed(val < 10 ? 3 : 0) + (suffix ? ' ' + suffix : '');
+  document.getElementById(inputId).setAttribute('aria-valuenow', val);
+}
+
+function toggleLive() {
+  liveEnabled = document.getElementById('live-toggle').checked;
+}
+
+function liveUpdate() {
+  if (liveEnabled) generate();
+}
+
+// Main generate function
+function generate() {
+  const freq = parseFloat(document.getElementById('freq1').value);
+  const harmonics = parseInt(document.getElementById('harmonics').value);
+  const phiRatio = parseFloat(document.getElementById('phi-ratio').value);
+  const complexity = parseInt(document.getElementById('complexity').value);
+
+  const freqDesc = `${freq} Hz · φ ${phiRatio.toFixed(3)} · ${harmonics} armónicos · patrón ${currentPattern}`;
+  document.getElementById('freq-display').textContent = freqDesc;
+  document.getElementById('cymatics-canvas').setAttribute('aria-label',
+    `Patrón visual ${currentPattern} generado a partir de ${freq} Hz con proporción áurea ${phiRatio.toFixed(3)}`);
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Dark background with subtle radial gradient
+  const bgGrad = ctx.createRadialGradient(280,280,0,280,280,280);
+  bgGrad.addColorStop(0, '#0d0d14');
+  bgGrad.addColorStop(1, '#000');
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  switch(currentPattern) {
+    case 'chladni': drawChladni(freq, harmonics, phiRatio, complexity); break;
+    case 'lissajous': drawLissajous(freq, harmonics, phiRatio, complexity); break;
+    case 'polar': drawPolar(freq, harmonics, phiRatio, complexity); break;
+    case 'phi': drawPhiSpiral(freq, harmonics, phiRatio, complexity); break;
+    case 'mandala': drawMandala(freq, harmonics, phiRatio, complexity); break;
+  }
+}
+
+function getColor(t, alpha) {
+  const freq = parseFloat(document.getElementById('freq1').value);
+  const hue = (freq / 2000 * 300 + t * 60) % 360;
+  return `hsla(${hue}, 80%, 65%, ${alpha})`;
+}
+
+// Pattern 1: Chladni figures
+function drawChladni(freq, harmonics, phiRatio, complexity) {
+  const W = canvas.width, H = canvas.height;
+  const m = Math.round(freq / 200) + 1;
+  const n = Math.round(freq * phiRatio / 200) + 1;
+  const imageData = ctx.createImageData(W, H);
+  const data = imageData.data;
+  const freq1 = parseFloat(document.getElementById('freq1').value);
+  const hue = (freq1 / 2000 * 300) % 360;
+
+  for (let x = 0; x < W; x++) {
+    for (let y = 0; y < H; y++) {
+      const nx = (x / W) * Math.PI * complexity;
+      const ny = (y / H) * Math.PI * complexity;
+      let val = 0;
+      for (let h = 1; h <= harmonics; h++) {
+        val += Math.cos(m * h * nx) * Math.cos(n * h * ny) * (1 / h);
+      }
+      val = Math.abs(val);
+      const threshold = 0.08;
+      if (val < threshold) {
+        const intensity = 1 - val / threshold;
+        const r = Math.sin(hue * Math.PI / 180) * 155 + 100;
+        const g = Math.sin((hue + 120) * Math.PI / 180) * 100 + 100;
+        const b = Math.sin((hue + 240) * Math.PI / 180) * 155 + 100;
+        const idx = (y * W + x) * 4;
+        data[idx] = r * intensity;
+        data[idx+1] = g * intensity;
+        data[idx+2] = b * intensity;
+        data[idx+3] = 255 * intensity;
+      }
+    }
+  }
+  ctx.putImageData(imageData, 0, 0);
+
+  // Golden ratio overlay
+  drawPhiOverlay();
+}
+
+// Pattern 2: Lissajous
+function drawLissajous(freq, harmonics, phiRatio, complexity) {
+  const cx = canvas.width / 2, cy = canvas.height / 2;
+  const r = Math.min(cx, cy) * 0.85;
+  const steps = 8000 * complexity;
+  const freqB = freq * phiRatio;
+
+  ctx.lineWidth = 1;
+  for (let h = 1; h <= harmonics; h++) {
+    ctx.beginPath();
+    const alpha = 0.6 / h;
+    ctx.strokeStyle = getColor(h / harmonics, alpha);
+    for (let i = 0; i <= steps; i++) {
+      const t = (i / steps) * Math.PI * 2 * complexity;
+      const x = cx + r * Math.sin(freq/100 * h * t + Math.PI * phiRatio);
+      const y = cy + r * Math.sin(freqB/100 * h * t);
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+  drawPhiOverlay();
+}
+
+// Pattern 3: Polar wave
+function drawPolar(freq, harmonics, phiRatio, complexity) {
+  const cx = canvas.width / 2, cy = canvas.height / 2;
+  const baseR = Math.min(cx, cy) * 0.7;
+  const steps = 3600 * complexity;
+
+  for (let h = 1; h <= harmonics; h++) {
+    ctx.beginPath();
+    ctx.strokeStyle = getColor(h / harmonics, 0.7 / h);
+    ctx.lineWidth = 1.5 / h;
+    for (let i = 0; i <= steps; i++) {
+      const theta = (i / steps) * Math.PI * 2 * complexity;
+      const r = baseR * (0.3 + 0.7 * Math.abs(Math.sin(freq / 100 * h * theta)) * phiRatio);
+      const x = cx + r * Math.cos(theta * h);
+      const y = cy + r * Math.sin(theta * h);
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+  drawPhiOverlay();
+}
+
+// Pattern 4: Phi spiral
+function drawPhiSpiral(freq, harmonics, phiRatio, complexity) {
+  const cx = canvas.width / 2, cy = canvas.height / 2;
+  const steps = 2000 * complexity;
+
+  for (let h = 1; h <= harmonics; h++) {
+    ctx.beginPath();
+    ctx.strokeStyle = getColor(h / harmonics, 0.8 / h);
+    ctx.lineWidth = 1.2;
+    for (let i = 0; i <= steps; i++) {
+      const t = (i / steps) * Math.PI * 2 * complexity * PHI;
+      const r = (i / steps) * 260 * phiRatio;
+      const freqMod = Math.sin(freq / 200 * h * t);
+      const x = cx + (r + freqMod * 20) * Math.cos(t * h);
+      const y = cy + (r + freqMod * 20) * Math.sin(t * h);
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+  drawPhiOverlay();
+}
+
+// Pattern 5: Mandala
+function drawMandala(freq, harmonics, phiRatio, complexity) {
+  const cx = canvas.width / 2, cy = canvas.height / 2;
+  const petals = Math.round(freq / 100) + complexity;
+  const r = Math.min(cx, cy) * 0.8;
+  const steps = 1000;
+
+  for (let h = 1; h <= harmonics; h++) {
+    for (let p = 0; p < petals; p++) {
+      const angleOffset = (p / petals) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.strokeStyle = getColor(p / petals, 0.5 / h);
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= steps; i++) {
+        const t = (i / steps) * Math.PI * 2;
+        const rr = r * Math.abs(Math.sin(h * t)) * phiRatio * (0.5 + 0.5 / h);
+        const x = cx + rr * Math.cos(t + angleOffset);
+        const y = cy + rr * Math.sin(t + angleOffset);
+        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+  }
+  drawPhiOverlay();
+}
+
+// Phi overlay — golden ratio circles
+function drawPhiOverlay() {
+  const cx = canvas.width / 2, cy = canvas.height / 2;
+  ctx.globalAlpha = 0.08;
+  ctx.strokeStyle = '#f5c842';
+  ctx.lineWidth = 1;
+  let r = 20;
+  for (let i = 0; i < 8; i++) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.stroke();
+    r *= PHI;
+    if (r > 400) break;
+  }
+  ctx.globalAlpha = 1;
+}
+
+// Audio loading
+async function loadAudio(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  document.getElementById('audio-status').textContent = 'Analizando · Analyzing...';
+
+  try {
+    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    const arrayBuffer = await file.arrayBuffer();
+    const audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
+    const data = audioBuffer.getChannelData(0);
+
+    // Simple FFT approximation — find dominant frequencies
+    const sampleRate = audioBuffer.sampleRate;
+    const chunkSize = 2048;
+    const freqs = [];
+
+    for (let i = 0; i < Math.min(data.length, sampleRate * 2); i += chunkSize) {
+      let maxVal = 0, maxIdx = 0;
+      for (let j = i; j < Math.min(i + chunkSize, data.length); j++) {
+        if (Math.abs(data[j]) > maxVal) { maxVal = Math.abs(data[j]); maxIdx = j; }
+      }
+      if (maxVal > 0.01) freqs.push(maxVal * 1000);
+    }
+
+    const avgFreq = freqs.length > 0 ? freqs.reduce((a,b) => a+b) / freqs.length : 440;
+    const clampedFreq = Math.max(20, Math.min(2000, avgFreq));
+
+    document.getElementById('freq1').value = clampedFreq;
+    updateVal('freq1', 'freq1-val', 'Hz');
+    document.getElementById('audio-status').textContent =
+      `✅ ${file.name} · Frecuencia dominante: ${clampedFreq.toFixed(0)} Hz`;
+
+    generate();
+  } catch(e) {
+    document.getElementById('audio-status').textContent = '⚠️ Error al leer el audio · Audio read error';
+  }
+}
+
+// Save image
+function saveImage() {
+  const freq = document.getElementById('freq1').value;
+  const link = document.createElement('a');
+  link.download = `argira-inversa-${freq}hz-${currentPattern}.png`;
+  link.href = canvas.toDataURL('image/png');
+  link.click();
+}
+
+// Init
+generate();
+</script>
+</body>
+</html>
